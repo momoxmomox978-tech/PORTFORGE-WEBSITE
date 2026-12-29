@@ -81,3 +81,13 @@ html[dir="rtl"] .chat-form,html[dir="rtl"] .chat-suggestions,html[dir="rtl"] .ch
 .release-source-links a{display:inline-flex;padding:10px 13px;border:1px solid var(--line);border-radius:8px;color:var(--cyan);font-size:11px;line-height:1.5}
 .release-source-links a:hover{border-color:var(--cyan);background:#4de5d00c}
 @media(max-width:480px){.release-source-links{display:grid;grid-template-columns:1fr}.release-source-links a{justify-content:center}}
+
+/* Version history: visible, readable cards immediately on page load */
+.releases-section .release-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px;align-items:stretch}
+.release-card{min-width:0;display:flex;flex-direction:column;gap:10px}
+.release-card h3{font-family:'Space Grotesk',Inter,sans-serif;font-size:clamp(19px,2vw,24px);overflow-wrap:anywhere}
+.release-card p{line-height:1.8}
+.release-card ul{padding-inline-start:20px;line-height:1.8}
+.release-card .release-link{margin-top:auto;display:inline-flex;align-self:flex-start;padding-top:8px}
+.release-date{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:600px){.releases-section .release-grid{grid-template-columns:1fr}.release-card{padding:20px}.release-card h3{font-size:22px}}
