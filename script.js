@@ -46,52 +46,57 @@ function renderVersions(){
  host.innerHTML=entries.map((e,index)=>{
   const stable=/stable/i.test(e.status+" "+e.label);
   const badge=ar?(stable?translations.ar.stableLabel:translations.ar.developmentLabel):(stable?translations.en.stableLabel:translations.en.developmentLabel);
-  const points=e.bullets.slice(0,4).map(b=>'<li>'+escapeHTML(ar?(bulletTranslations[b]||b):b)+'</li>').join("");
-  const summary=ar?(e.version==="v1.0.6"?"نسخة تطوير تتضمن تحسينات في تتبع طلبات API ومعالجة الطرق وعزل الحاويات وتوسيع الاختبارات.":e.version==="v1.0.5"?"إصدار مستقر للمختبر التعليمي المحلي مع تحسين فحوص التشغيل والصحة وسياسات Compose.":e.label):e.label;
-  return '<article class="release-card '+(index===0?"featured-release":"")+'"><div class="release-top"><span class="release-badge '+(stable?"stable":"testing")+'">'+badge+'</span><span class="release-date">'+escapeHTML(e.version)+'</span></div><h3>PORTFORGE '+escapeHTML(e.version)+'</h3><p>'+escapeHTML(summary||"")+'</p><ul>'+points+'</ul><a class="release-link" href="'+CHANGELOG_PAGE+'" target="_blank" rel="noreferrer">'+(ar?translations.ar.releaseSource:translations.en.releaseSource)+'</a></article>';
+  const points=(e.bullets||[]).slice(0,4).map(b=>'<li>'+escapeHTML(ar?(bulletTranslations[b]||b):b)+'</li>').join("");
+  const summary=e.source==="archive"?(ar?"الإصدارات من v1.0.0 إلى v1.0.4؛ لا تتوفر ملاحظات منفصلة موثقة لكل نسخة.":"Versions v1.0.0 through v1.0.4; separate verified notes are not available for each version."):(ar?(e.version==="v1.0.6"?"نسخة تطوير تتضمن تحسينات في تتبع طلبات API ومعالجة الطرق وعزل الحاويات وتوسيع الاختبارات.":e.version==="v1.0.5"?"إصدار مستقر للمختبر التعليمي المحلي مع تحسين فحوص التشغيل والصحة وسياسات Compose.":e.label):e.label);
+  return '<article class="release-card '+(index===0?"featured-release":"")+'"><div class="release-top"><span class="release-badge '+(stable?"stable":"testing")+'">'+badge+'</span><span class="release-date">'+escapeHTML(e.version)+'</span></div><h3>PORTFORGE '+escapeHTML(e.version)+'</h3><p>'+escapeHTML(summary||"")+'</p><ul>'+points+'</ul><a class="release-link" href="'+escapeHTML(e.url||CHANGELOG_PAGE)+'" target="_blank" rel="noreferrer">'+(ar?translations.ar.releaseSource:translations.en.releaseSource)+'</a></article>';
  }).join("");
 }
 window.renderPortforgeVersions=renderVersions;
 
+async function fetchAllGitHubPages(endpoint){
+ const all=[];let page=1;
+ while(page<=10){
+  const response=await fetch(endpoint+"?per_page=100&page="+page,{headers:{Accept:"application/vnd.github+json"},cache:"no-store"});
+  if(!response.ok)throw new Error("GitHub API "+response.status);
+  const batch=await response.json();
+  if(!Array.isArray(batch))break;
+  all.push(...batch);
+  if(batch.length<100)break;
+  page++;
+ }
+ return all;
+}
 async function loadPortforgeVersions(){
  const host=document.getElementById("releaseList");
- try{
-  const [changelogResult,releasesResult,tagsResult]=await Promise.allSettled([
-   fetch(CHANGELOG_URL,{cache:"no-store"}).then(r=>{if(!r.ok)throw Error("changelog "+r.status);return r.text()}),
-   fetch("https://api.github.com/repos/momoxmomox978-tech/PORTFORGE/releases?per_page=100",{headers:{Accept:"application/vnd.github+json"}}).then(r=>{if(!r.ok)throw Error("releases "+r.status);return r.json()}),
-   fetch("https://api.github.com/repos/momoxmomox978-tech/PORTFORGE/tags?per_page=100",{headers:{Accept:"application/vnd.github+json"}}).then(r=>{if(!r.ok)throw Error("tags "+r.status);return r.json()})
-  ]);
-  const map=new Map();
-  if(changelogResult.status==="fulfilled"){
-   for(const e of parseChangelog(changelogResult.value)){
-    map.set(e.version,{version:e.version,label:e.label,status:e.status,bullets:e.bullets,verify:e.verify,url:CHANGELOG_PAGE,source:"changelog"});
-   }
-  }
-  if(tagsResult.status==="fulfilled" && Array.isArray(tagsResult.value)){
-   for(const t of tagsResult.value){
-    const version=t.name;
-    const existing=map.get(version)||{version,label:"",status:"",bullets:[],verify:"",source:"tag"};
-    existing.url=t.commit?.url||"https://github.com/momoxmomox978-tech/PORTFORGE/tree/"+encodeURIComponent(version);
-    existing.tag=true;map.set(version,existing);
-   }
-  }
-  if(releasesResult.status==="fulfilled" && Array.isArray(releasesResult.value)){
-   for(const r of releasesResult.value){
-    const version=r.tag_name||r.name;if(!version)continue;
-    const existing=map.get(version)||{version,label:"",status:"",bullets:[],verify:"",source:"release"};
-    existing.label=r.name||existing.label;existing.status=r.draft?"draft":(r.prerelease?"prerelease":"stable");
-    existing.url=r.html_url||existing.url;existing.body=r.body||"";existing.published_at=r.published_at;existing.release=true;map.set(version,existing);
-   }
-  }
-  const entries=[...map.values()].sort((a,b)=>{const av=(a.version.match(/\d+(?:\.\d+)*/)||["0"])[0].split(".").map(Number),bv=(b.version.match(/\d+(?:\.\d+)*/)||["0"])[0].split(".").map(Number);for(let i=0;i<Math.max(av.length,bv.length);i++){const d=(bv[i]||0)-(av[i]||0);if(d)return d;}return 0;});
-  cachedVersionEntries=entries;
-  renderVersions();
-  if(!entries.length)throw Error("No published versions found");
- }catch(error){
-  if(!cachedVersionEntries){const fallback=await fetch(CHANGELOG_URL,{cache:"no-store"}).then(r=>r.ok?r.text():Promise.reject()).catch(()=>null);if(fallback){cachedVersionEntries=parseChangelog(fallback);renderVersions();}else if(host)host.innerHTML='<div class="release-loading">'+(currentLang==="ar"?translations.ar.releaseError:translations.en.releaseError)+' <a href="'+CHANGELOG_PAGE+'" target="_blank" rel="noreferrer">GitHub ↗</a></div>';}
+ const results=await Promise.allSettled([
+  fetch(CHANGELOG_URL,{cache:"no-store"}).then(r=>{if(!r.ok)throw Error("changelog");return r.text()}),
+  fetchAllGitHubPages("https://api.github.com/repos/momoxmomox978-tech/PORTFORGE/releases"),
+  fetchAllGitHubPages("https://api.github.com/repos/momoxmomox978-tech/PORTFORGE/tags")
+ ]);
+ const map=new Map();
+ if(results[0].status==="fulfilled"){
+  parseChangelog(results[0].value).forEach(e=>map.set(e.version,{...e,url:CHANGELOG_PAGE,source:"changelog"}));
+  map.set("v1.0.0–v1.0.4",{version:"v1.0.0–v1.0.4",label:"Earlier development versions",status:"archive",bullets:[],url:"https://github.com/momoxmomox978-tech/PORTFORGE/tags",source:"archive"});
  }
+ if(results[2].status==="fulfilled")results[2].value.forEach(t=>{
+  if(!t.name)return;
+  const e=map.get(t.name)||{version:t.name,label:"",status:"",bullets:[],source:"tag"};
+  e.url="https://github.com/momoxmomox978-tech/PORTFORGE/tree/"+encodeURIComponent(t.name);e.tag=true;map.set(t.name,e);
+ });
+ if(results[1].status==="fulfilled")results[1].value.forEach(r=>{
+  const version=r.tag_name||r.name;if(!version)return;
+  const e=map.get(version)||{version,label:"",status:"",bullets:[],source:"release"};
+  e.status=r.draft?"draft":r.prerelease?"prerelease":"stable";e.label=r.name||e.label;e.url=r.html_url||e.url;e.body=r.body||"";e.release=true;map.set(version,e);
+ });
+ cachedVersionEntries=[...map.values()].sort((x,y)=>{
+  const nums=v=>(v.match(/\\d+(?:\\.\\d+)*/)||["0"])[0].split(".").map(Number);
+  const aa=nums(x.version),bb=nums(y.version);
+  for(let i=0;i<Math.max(aa.length,bb.length);i++){const d=(bb[i]||0)-(aa[i]||0);if(d)return d;}
+  return x.version.localeCompare(y.version);
+ });
+ if(cachedVersionEntries.length){renderVersions();return;}
+ if(host)host.innerHTML='<div class="release-loading">'+(currentLang==="ar"?"تعذر تحميل الإصدارات. تحقق من الاتصال أو افتح وسوم GitHub.":"Could not load versions. Check your connection or browse GitHub tags.")+' <a href="https://github.com/momoxmomox978-tech/PORTFORGE/tags">GitHub Tags ↗</a></div>';
 }
-loadPortforgeVersions();
 /* Lightweight local FAQ chat: no account, tracking, external AI, or message storage. */
 (function initSupportChat(){
  const form=document.getElementById("chatForm"),input=document.getElementById("chatInput"),log=document.getElementById("chatMessages");
