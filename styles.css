@@ -76,3 +76,8 @@ html[dir="rtl"] .chat-form,html[dir="rtl"] .chat-suggestions,html[dir="rtl"] .ch
 .chat-disclaimer{font-size:11px;line-height:1.8}
 .chat-heading h2{font-size:32px}
 }
+
+.release-source-links{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+.release-source-links a{display:inline-flex;padding:10px 13px;border:1px solid var(--line);border-radius:8px;color:var(--cyan);font-size:11px;line-height:1.5}
+.release-source-links a:hover{border-color:var(--cyan);background:#4de5d00c}
+@media(max-width:480px){.release-source-links{display:grid;grid-template-columns:1fr}.release-source-links a{justify-content:center}}
