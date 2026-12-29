@@ -28,3 +28,17 @@
 [dir=rtl] .release-card ul{padding-left:0;padding-right:17px}
 [dir=rtl] .release-footer{flex-direction:row-reverse}
 @media(max-width:760px){.release-grid{grid-template-columns:1fr}.release-card{min-height:0}.release-footer{align-items:flex-start;flex-direction:column}.release-footer a{white-space:normal}}
+
+/* Intro brand reveal */
+.intro-screen{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:radial-gradient(ellipse at center,#102432 0%,#070b12 58%,#04070c 100%);transition:opacity .65s ease,visibility .65s ease}
+.intro-screen.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
+.intro-content{text-align:center;animation:introRise .85s ease both}
+.intro-symbol{width:76px;height:76px;margin:0 auto 22px;border:1px solid #4de5d0;border-radius:20px;display:grid;place-items:center;color:#4de5d0;font:700 42px 'Space Grotesk',sans-serif;box-shadow:0 0 45px #4de5d044,inset 0 0 25px #4de5d018}
+.intro-symbol span{color:#65a9ff}
+.intro-name{font:700 clamp(28px,6vw,42px) 'Space Grotesk',sans-serif;letter-spacing:7px;color:#edf4fb}
+.intro-caption{font-size:9px;letter-spacing:3px;color:#4de5d0;margin-top:12px}
+.intro-loader{width:130px;height:2px;margin:30px auto 0;background:#1d2b3d;overflow:hidden}
+.intro-loader i{display:block;width:35%;height:100%;background:#4de5d0;animation:introLoad 1.25s ease-in-out forwards}
+@keyframes introLoad{to{width:100%}}@keyframes introRise{from{opacity:0;transform:translateY(15px) scale(.97)}to{opacity:1;transform:none}}
+.release-loading{grid-column:1/-1;padding:30px;border:1px solid var(--line);border-radius:12px;color:var(--muted);font-size:12px;text-align:center}
+.release-card[hidden]{display:none}
