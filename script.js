@@ -89,7 +89,7 @@ async function loadPortforgeVersions(){
   e.status=r.draft?"draft":r.prerelease?"prerelease":"stable";e.label=r.name||e.label;e.url=r.html_url||e.url;e.body=r.body||"";e.release=true;map.set(version,e);
  });
  cachedVersionEntries=[...map.values()].sort((x,y)=>{
-  const nums=v=>(v.match(/\\d+(?:\\.\\d+)*/)||["0"])[0].split(".").map(Number);
+  const nums=v=>(v.match(/\d+(?:\.\d+)*/)||["0"])[0].split(".").map(Number);
   const aa=nums(x.version),bb=nums(y.version);
   for(let i=0;i<Math.max(aa.length,bb.length);i++){const d=(bb[i]||0)-(aa[i]||0);if(d)return d;}
   return x.version.localeCompare(y.version);
