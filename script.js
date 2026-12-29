@@ -97,6 +97,9 @@ async function loadPortforgeVersions(){
  if(cachedVersionEntries.length){renderVersions();return;}
  if(host)host.innerHTML='<div class="release-loading">'+(currentLang==="ar"?"تعذر تحميل الإصدارات. تحقق من الاتصال أو افتح وسوم GitHub.":"Could not load versions. Check your connection or browse GitHub tags.")+' <a href="https://github.com/momoxmomox978-tech/PORTFORGE/tags">GitHub Tags ↗</a></div>';
 }
+/* Start loading versions immediately; previously the loader was defined but never called. */
+loadPortforgeVersions();
+
 /* Lightweight local FAQ chat: no account, tracking, external AI, or message storage. */
 (function initSupportChat(){
  const form=document.getElementById("chatForm"),input=document.getElementById("chatInput"),log=document.getElementById("chatMessages");
