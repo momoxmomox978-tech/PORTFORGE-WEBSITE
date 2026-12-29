@@ -43,7 +43,7 @@ function renderVersions(){
  const host=document.getElementById("releaseList");if(!host)return;
  const ar=currentLang==="ar";const query=(document.getElementById("releaseSearch")?.value||"").trim().toLowerCase();const entries=(cachedVersionEntries||[]).filter(e=>!query||(e.version+" "+e.label+" "+(e.bullets||[]).join(" ")).toLowerCase().includes(query));const count=document.getElementById("releaseCount");if(count)count.textContent=ar?("عدد النتائج: "+entries.length):("Results: "+entries.length);
  if(!entries){host.innerHTML='<div class="release-loading">'+(ar?translations.ar.releaseLoading:translations.en.releaseLoading)+'</div>';return;}
- if(!entries.length){host.innerHTML='<div class="release-loading">'+(ar?translations.ar.releaseEmpty:translations.en.releaseEmpty)+'</div>';return;}
+ if(!entries.length){host.innerHTML='<div class="release-loading">'+(query?(ar?"لا توجد إصدارات تطابق بحثك.":"No versions match your search."):(ar?translations.ar.releaseEmpty:translations.en.releaseEmpty))+'</div>';return;}
  host.innerHTML=entries.map((e,index)=>{
   const stable=/stable/i.test(e.status+" "+e.label);
   const badge=ar?(stable?translations.ar.stableLabel:translations.ar.developmentLabel):(stable?translations.en.stableLabel:translations.en.developmentLabel);
@@ -68,6 +68,7 @@ async function fetchAllGitHubPages(endpoint){
  return all;
 }
 const knownVersionCards=[
+ {version:"v1.0.7",label:"Documentation update",status:"development",bullets:["Add a defensive BOLA learning path covering trusted identity, per-object authorization, and regression testing.","Document local-only scope, safe setup, and privacy-conscious logging."],url:"https://github.com/momoxmomox978-tech/PORTFORGE/blob/main/docs/LEARNING-PATH.md",source:"changelog"},
  {version:"v1.0.6",label:"Development build",status:"development",bullets:["Add server-generated `X-Request-ID` response headers and correlate them with structured API audit events.","Return consistent JSON `405 Method Not Allowed` responses for unsupported methods.","Keep the `Allow: GET` header limited to method-not-allowed responses.","Return a bodyless `HEAD` response while retaining security headers and request correlation."],url:"https://github.com/momoxmomox978-tech/PORTFORGE/blob/main/CHANGELOG.md",source:"changelog"},
  {version:"v1.0.5",label:"Stable release",status:"stable",bullets:["Keep the lab bound to the single loopback-only published port `127.0.0.1:8080`.","Strengthen runtime verification of the non-root container user, unexpected mounts, and Docker port bindings.","Improve health verification by checking the service identity and exact expected version."],url:"https://github.com/momoxmomox978-tech/PORTFORGE/blob/main/CHANGELOG.md",source:"changelog"},
  {version:"v1.0.0–v1.0.4",label:"Earlier development versions",status:"archive",bullets:[],url:"https://github.com/momoxmomox978-tech/PORTFORGE/tags",source:"archive"}
