@@ -83,7 +83,7 @@ async function fetchWithTimeout(url,ms=9000){
 async function loadPortforgeVersions(){
  const map=new Map(cachedVersionEntries.map(e=>[e.version,e]));
  const refresh=()=>{cachedVersionEntries=[...map.values()].sort((x,y)=>{
-  const nums=v=>(v.match(/\\d+(?:\\.\\d+)*/)||["0"])[0].split(".").map(Number);
+  const nums=v=>(v.match(/\d+(?:\.\d+)*/)||["0"])[0].split(".").map(Number);
   const aa=nums(x.version),bb=nums(y.version);
   for(let i=0;i<Math.max(aa.length,bb.length);i++){const d=(bb[i]||0)-(aa[i]||0);if(d)return d;}
   return x.version.localeCompare(y.version);
