@@ -66,36 +66,33 @@ async function fetchAllGitHubPages(endpoint){
  }
  return all;
 }
+const knownVersionCards=[
+ {version:"v1.0.6",label:"Development build",status:"development",bullets:["Add server-generated `X-Request-ID` response headers and correlate them with structured API audit events.","Return consistent JSON `405 Method Not Allowed` responses for unsupported methods.","Keep the `Allow: GET` header limited to method-not-allowed responses.","Return a bodyless `HEAD` response while retaining security headers and request correlation."],url:"https://github.com/momoxmomox978-tech/PORTFORGE/blob/main/CHANGELOG.md",source:"changelog"},
+ {version:"v1.0.5",label:"Stable release",status:"stable",bullets:["Keep the lab bound to the single loopback-only published port `127.0.0.1:8080`.","Strengthen runtime verification of the non-root container user, unexpected mounts, and Docker port bindings.","Improve health verification by checking the service identity and exact expected version."],url:"https://github.com/momoxmomox978-tech/PORTFORGE/blob/main/CHANGELOG.md",source:"changelog"},
+ {version:"v1.0.0–v1.0.4",label:"Earlier development versions",status:"archive",bullets:[],url:"https://github.com/momoxmomox978-tech/PORTFORGE/tags",source:"archive"}
+];
+cachedVersionEntries=knownVersionCards.slice();
+renderVersions();
+async function fetchWithTimeout(url,ms=9000){
+ const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),ms);
+ try{const response=await fetch(url,{signal:controller.signal,cache:"no-store",headers:{Accept:"application/vnd.github+json"}});if(!response.ok)throw Error("HTTP "+response.status);return await response.json();}
+ finally{clearTimeout(timer);}
+}
 async function loadPortforgeVersions(){
- const host=document.getElementById("releaseList");
- const results=await Promise.allSettled([
-  fetch(CHANGELOG_URL,{cache:"no-store"}).then(r=>{if(!r.ok)throw Error("changelog");return r.text()}),
-  fetchAllGitHubPages("https://api.github.com/repos/momoxmomox978-tech/PORTFORGE/releases"),
-  fetchAllGitHubPages("https://api.github.com/repos/momoxmomox978-tech/PORTFORGE/tags")
- ]);
- const map=new Map();
- if(results[0].status==="fulfilled"){
-  parseChangelog(results[0].value).forEach(e=>map.set(e.version,{...e,url:CHANGELOG_PAGE,source:"changelog"}));
-  map.set("v1.0.0–v1.0.4",{version:"v1.0.0–v1.0.4",label:"Earlier development versions",status:"archive",bullets:[],url:"https://github.com/momoxmomox978-tech/PORTFORGE/tags",source:"archive"});
- }
- if(results[2].status==="fulfilled")results[2].value.forEach(t=>{
-  if(!t.name)return;
-  const e=map.get(t.name)||{version:t.name,label:"",status:"",bullets:[],source:"tag"};
-  e.url="https://github.com/momoxmomox978-tech/PORTFORGE/tree/"+encodeURIComponent(t.name);e.tag=true;map.set(t.name,e);
- });
- if(results[1].status==="fulfilled")results[1].value.forEach(r=>{
-  const version=r.tag_name||r.name;if(!version)return;
-  const e=map.get(version)||{version,label:"",status:"",bullets:[],source:"release"};
-  e.status=r.draft?"draft":r.prerelease?"prerelease":"stable";e.label=r.name||e.label;e.url=r.html_url||e.url;e.body=r.body||"";e.release=true;map.set(version,e);
- });
- cachedVersionEntries=[...map.values()].sort((x,y)=>{
-  const nums=v=>(v.match(/\d+(?:\.\d+)*/)||["0"])[0].split(".").map(Number);
+ const map=new Map(cachedVersionEntries.map(e=>[e.version,e]));
+ const refresh=()=>{cachedVersionEntries=[...map.values()].sort((x,y)=>{
+  const nums=v=>(v.match(/\\d+(?:\\.\\d+)*/)||["0"])[0].split(".").map(Number);
   const aa=nums(x.version),bb=nums(y.version);
   for(let i=0;i<Math.max(aa.length,bb.length);i++){const d=(bb[i]||0)-(aa[i]||0);if(d)return d;}
   return x.version.localeCompare(y.version);
- });
- if(cachedVersionEntries.length){renderVersions();return;}
- if(host)host.innerHTML='<div class="release-loading">'+(currentLang==="ar"?"تعذر تحميل الإصدارات. تحقق من الاتصال أو افتح وسوم GitHub.":"Could not load versions. Check your connection or browse GitHub tags.")+' <a href="https://github.com/momoxmomox978-tech/PORTFORGE/tags">GitHub Tags ↗</a></div>';
+ });renderVersions();};
+ const tasks=[
+  (async()=>{const md=await fetch(CHANGELOG_URL,{cache:"no-store"}).then(r=>{if(!r.ok)throw Error("Changelog "+r.status);return r.text();});parseChangelog(md).forEach(e=>map.set(e.version,{...e,url:CHANGELOG_PAGE,source:"changelog"}));refresh();})(),
+  (async()=>{let page=1;while(page<=10){const batch=await fetchWithTimeout("https://api.github.com/repos/momoxmomox978-tech/PORTFORGE/tags?per_page=100&page="+page);if(!Array.isArray(batch))break;batch.forEach(t=>{if(!t.name)return;const old=map.get(t.name)||{version:t.name,label:"",status:"",bullets:[],source:"tag"};old.url="https://github.com/momoxmomox978-tech/PORTFORGE/tree/"+encodeURIComponent(t.name);old.tag=true;map.set(t.name,old);});refresh();if(batch.length<100)break;page++;}})(),
+  (async()=>{let page=1;while(page<=10){const batch=await fetchWithTimeout("https://api.github.com/repos/momoxmomox978-tech/PORTFORGE/releases?per_page=100&page="+page);if(!Array.isArray(batch))break;batch.forEach(rel=>{const version=rel.tag_name||rel.name;if(!version)return;const old=map.get(version)||{version,label:"",status:"",bullets:[],source:"release"};old.status=rel.draft?"draft":rel.prerelease?"prerelease":"stable";old.label=rel.name||old.label;old.url=rel.html_url||old.url;old.body=rel.body||"";old.release=true;map.set(version,old);});refresh();if(batch.length<100)break;page++;}})()
+ ];
+ await Promise.allSettled(tasks);
+ if(!map.size){const host=document.getElementById("releaseList");if(host)host.innerHTML='<div class="release-loading">'+(currentLang==="ar"?"تعذر جلب البيانات المباشرة. تظهر النسخ المعروفة أعلاه، ويمكنك فتح وسوم GitHub للتحقق من بقية النسخ.":"Live version data could not be fetched. Known versions are shown above; open GitHub tags to verify the rest.")+' <a href="https://github.com/momoxmomox978-tech/PORTFORGE/tags">GitHub Tags ↗</a></div>';}
 }
 /* Start loading versions immediately; previously the loader was defined but never called. */
 loadPortforgeVersions();
