@@ -91,3 +91,10 @@ html[dir="rtl"] .chat-form,html[dir="rtl"] .chat-suggestions,html[dir="rtl"] .ch
 .release-card .release-link{margin-top:auto;display:inline-flex;align-self:flex-start;padding-top:8px}
 .release-date{font-variant-numeric:tabular-nums;white-space:nowrap}
 @media(max-width:600px){.releases-section .release-grid{grid-template-columns:1fr}.release-card{padding:20px}.release-card h3{font-size:22px}}
+
+.release-tools{display:flex;align-items:center;gap:14px;margin:-20px 0 22px}
+.release-tools input{width:min(100%,420px);min-height:46px;padding:12px 15px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--text);font:inherit;font-size:13px;outline:none}
+.release-tools input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #4de5d01c}
+.release-tools input::placeholder{color:var(--muted)}
+.release-count{color:var(--muted);font-size:11px}
+@media(max-width:560px){.release-tools{align-items:stretch;flex-direction:column}.release-tools input{width:100%}}
