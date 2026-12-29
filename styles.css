@@ -98,3 +98,7 @@ html[dir="rtl"] .chat-form,html[dir="rtl"] .chat-suggestions,html[dir="rtl"] .ch
 .release-tools input::placeholder{color:var(--muted)}
 .release-count{color:var(--muted);font-size:11px}
 @media(max-width:560px){.release-tools{align-items:stretch;flex-direction:column}.release-tools input{width:100%}}
+
+.release-author{margin-top:auto;padding-top:9px;border-top:1px solid var(--line);color:var(--muted);font-size:11px;letter-spacing:.02em}
+.release-badge.archive{color:var(--muted);border-color:#445064;background:#17202d}
+.release-badge.testing{color:#ffcf78}
